@@ -4,7 +4,7 @@ import zlib
 from pathlib import Path
 
 
-def read_png(path):
+def read_png(path, viewport):
     png = Path(path).read_bytes()
     assert png[:8] == b"\x89PNG\r\n\x1a\n"
     pos, compressed = 8, bytearray()
@@ -17,10 +17,11 @@ def read_png(path):
         elif kind == b"IDAT":
             compressed.extend(body)
         pos += size + 12
-    raw = zlib.decompress(compressed)
     stride = width * 4
+    topbar = round(40 * width / viewport)
+    raw = zlib.decompressobj().decompress(compressed, topbar * (stride + 1))
     rows, previous = [], bytearray(stride)
-    for y in range(height):
+    for y in range(topbar):
         offset = y * (stride + 1)
         mode = raw[offset]
         assert mode <= 4, "Unknown PNG filter"

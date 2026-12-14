@@ -68,8 +68,8 @@ native_icon() {
     local reference painted
     reference=$(blank "$1-blank")
     painted=$(shot "$1")
-    ctl dump '#tabbar .tb-tabs, #tabbar .tt.on .tn-dk' >"$tmp/icon-geometry.json"
-    python3 "$checker" native 1280 "$reference" "$painted" "$tmp/icon-geometry.json" "${2:-any}"
+    ctl dump '#tabbar .tt.on, #tabbar .tt.on .tn-dk, #tabbar .tb-add, #tabbar .tb-tools' >"$tmp/icon-geometry.json"
+    python3 "$checker" native "$(jq -r '.header.viewport.width | floor' "$tmp/icon-geometry.json")" "$reference" "$painted" "$tmp/icon-geometry.json" "${2:-any}"
 }
 ctl ready >/dev/null
 ctl tabs vertical >/dev/null
@@ -112,6 +112,37 @@ ctl type '":q!"' >/dev/null
 ctl key enter >/dev/null
 ctl ready >/dev/null
 echo 'Native default and real Vim application icons paint without plugin refresh PASS'
+ctl carly lua 'cx.layout:close(cx.session:focused())' >/dev/null
+ctl carly ok >/dev/null
+ctl carly close >/dev/null
+ctl state | jq -e '.tabs == [] and .focused == null' >/dev/null
+ctl wait 1100 >/dev/null
+empty_reference=$(blank empty-blank)
+empty=$(shot empty)
+python3 "$checker" same 1280 "$empty_reference" "$empty"
+ctl plugins run reload_plugins >/dev/null
+empty_reloaded=$(shot empty-reloaded)
+python3 "$checker" same 1280 "$empty_reference" "$empty_reloaded"
+ctl tab new >/dev/null
+ctl ready >/dev/null
+long_text='TITLE: A deliberately long label that should fit on a wide window while keeping the icon and the entire final word visible after resizing the window'
+ctl tab new >/dev/null
+ctl ready >/dev/null
+code=$(printf 'cx.layout:name_tab(cx.session:pane(cx.session:focused()).tab, "%s")' "$long_text" | jq -Rs .)
+ctl carly lua "$code" >/dev/null
+ctl carly ok >/dev/null
+ctl carly close >/dev/null
+wait_title "$long_text"
+for decoration in system lights buttons; do
+    ctl decorations "$decoration" >/dev/null
+    native_icon "long-$decoration" constrained
+done
+ctl decorations system >/dev/null
+ctl resize 1920 800 >/dev/null
+native_icon long-wide wide
+ctl resize 1280 800 >/dev/null
+ctl close >/dev/null
+ctl ready >/dev/null
 first=$(ctl state | jq -r .focused.id)
 ctl split right >/dev/null
 ctl ready >/dev/null
@@ -148,6 +179,9 @@ for appearance in Light Dark; do
     ctl carly lua "$code" >/dev/null
     ctl carly ok >/dev/null
     ctl carly close >/dev/null
+    focus "$second"
+    wait_title 'Focused Beta'
+    focus "$first"
     title 'Plain title after icon'
     plain=$(shot "plain-$appearance")
     title "$icon_title" 'TITLE: Native badge'
@@ -170,9 +204,8 @@ for appearance in Light Dark; do
     plain_restored=$(shot "plain-restored-$appearance")
     python3 "$checker" same 1280 "$plain" "$plain_restored"
 done
-long_text='TITLE: A deliberately long label that must truncate while keeping its icon visible and the complete group inside the symmetric safe area'
 title "󰖯 $long_text" "$long_text"
-native_icon long-icon
+native_icon long-icon constrained
 code=$(printf 'cx.layout:name_tab(cx.session:pane(cx.session:focused()).tab, "Native renamed tab")' | jq -Rs .)
 ctl carly lua "$code" >/dev/null
 ctl carly ok >/dev/null
@@ -189,28 +222,17 @@ ctl tree '#tabbar .tt .nm' | jq -e '.count == 1 and .nodes[0].text == "Second na
 focus "$first"
 wait_title 'Native renamed tab'
 ctl resize 800 600 >/dev/null
-narrow_reference=$(blank narrow-blank)
-narrow=$(shot narrow)
-python3 "$checker" same 800 "$narrow_reference" "$narrow"
+native_icon narrow
 ctl resize 1280 800 >/dev/null
 ctl plugins run plugin.pane-title.toggle >/dev/null
 ctl tabs vertical >/dev/null
-ctl status-bar on >/dev/null
 ctl dump '#tabbar' | jq -e '.elements[0].rect[0] == 236' >/dev/null
 disabled_reference=$(blank disabled-blank)
 disabled=$(shot disabled)
 python3 "$checker" same 1280 "$disabled_reference" "$disabled"
 ctl plugins run plugin.pane-title.toggle >/dev/null
-ctl session new empty-title >/dev/null
+ctl session new other-title >/dev/null
 ctl ready >/dev/null
-ctl close >/dev/null
-ctl wait 1100 >/dev/null
-empty_reference=$(blank empty-blank)
-empty=$(shot empty)
-python3 "$checker" same 1280 "$empty_reference" "$empty"
-ctl plugins run reload_plugins >/dev/null
-empty_reloaded=$(shot empty-reloaded)
-python3 "$checker" same 1280 "$empty_reference" "$empty_reloaded"
 code=$(printf 'cx.sessions:switch("Default")' | jq -Rs .)
 ctl carly lua "$code" >/dev/null
 ctl carly ok >/dev/null

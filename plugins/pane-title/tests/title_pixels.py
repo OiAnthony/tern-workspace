@@ -6,15 +6,15 @@ sys.dont_write_bytecode = True
 from native_png import read_png
 
 mode, viewport, before, after = sys.argv[1:5]
-width, height, a = read_png(before)
-w, h, b = read_png(after)
+width, height, a = read_png(before, int(viewport))
+w, h, b = read_png(after, int(viewport))
 assert (width, height) == (w, h)
 scale = width / int(viewport)
-# The center strip contains no native controls, even when the title is hidden at 800px.
-half = min(300 if mode == "native" else 150, max(20, int(viewport) / 2 - 480))
+half = int(viewport) / 2 if mode == "native" else 150
 left, right = round(width / 2 - half * scale), round(width / 2 + half * scale)
 changed = []
-for y in range(round(40 * scale)):
+# Files changes the 1px divider below the title.
+for y in range(round((39 if mode == "same" else 40) * scale)):
     for x in range(left, right):
         if a[y][x * 4:x * 4 + 4] != b[y][x * 4:x * 4 + 4]:
             changed.append((x, y))
@@ -30,11 +30,17 @@ else:
     if mode == "native":
         with open(sys.argv[5]) as file:
             geometry = json.load(file)
-        group = next(element for element in geometry["elements"] if element["path"].endswith("div.tb-tabs"))
+        group = next(e for e in geometry["elements"] if ">button.tt." in e["path"] and ">span." not in e["path"])
         icon = next(element for element in geometry["elements"] if ">span.tn-dk." in element["path"])
         x, y, group_width, group_height = group["rect"]
         assert abs(x + group_width / 2 - int(viewport) / 2) <= 1, "Native title group is not centered"
-        assert 20 < group_width <= min(600, int(viewport) - 960) + 1, "Native title exceeds safe area"
+        add = next(e for e in geometry["elements"] if ".tb-add" in e["path"])["rect"]
+        tools = next(e for e in geometry["elements"] if ".tb-tools" in e["path"])["rect"]
+        assert add[0] + add[2] < x and x + group_width < tools[0], "Title overlaps native controls"
+        if sys.argv[6] == "constrained":
+            assert 0 < min(x - add[0] - add[2], tools[0] - x - group_width) <= 16, "Unused title space"
+        if sys.argv[6] == "wide":
+            assert group_width > 600 and max(xs) > width / 2 + 300 * scale, "Long title still capped"
         assert group_height == 40, "Native title changes topbar height"
         # Native ellipsis bearings need not be symmetric; center the full title box.
         assert min(xs) >= (x - 2) * scale and max(xs) < (x + group_width + 2) * scale, "Paint escapes centered native title box"

@@ -3,16 +3,17 @@
 	left: 0 !important;
 	width: 100%;
 }
+.tabs-v #tabbar .tb-in:has(.tt.on) > .tb-sp { display: none; }
+.tabs-v #tabbar .tb-in > :is(.tb-cmd, .tb-tools, .tn-up, .tn-kick, .tn-ib-badge) { order: 2; }
 /* Keep the native active tab's renderer; only its placement and controls change. */
 .tabs-v #tabbar .tb-tabs {
 	display: flex;
-	position: fixed;
-	z-index: 21;
-	left: 50%;
-	top: 0;
-	transform: translateX(-50%);
-	width: max-content;
-	max-width: min(600px, max(0px, calc(100vw - 960px)));
+	position: relative;
+	order: 1;
+	flex: 1 1 0;
+	min-width: 0;
+	max-width: none;
+	--title-right: 248px;
 	height: 40px;
 	margin: 0;
 	padding: 0;
@@ -20,14 +21,18 @@
 	pointer-events: none;
 }
 .tabs-v #tabbar .tb-tabs:empty { display: none; }
+.tabs-v.csd #tabbar .tb-tabs { --title-right: 348px; }
 .tabs-v #tabbar .tb-tabs > .tt { display: none; }
 .tabs-v #tabbar .tb-tabs > .tt.on {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	width: auto;
+	position: absolute;
+	right: calc(50vw - var(--title-right));
+	transform: translateX(50%);
+	width: max-content;
 	min-width: 0;
-	max-width: 100%;
+	max-width: max(0px, calc(2 * min(50vw - var(--title-right), 100% - 50vw + var(--title-right)) - 16px));
 	height: 40px;
 	margin: 0;
 	padding: 0;
@@ -46,17 +51,17 @@
 .tabs-v #tabbar .tb-tabs > .tt.on > .tn-num,
 .tabs-v #tabbar .tb-tabs > .tt.on > .mk,
 .tabs-v #tabbar .tb-tabs > .tt.on > .tn-tc,
+.tabs-v #tabbar .tb-tabs > .tt.on > .tn-tx,
 .tabs-v #tabbar .tb-tabs > .tt.on .sub { display: none; }
 .tabs-v #tabbar .tb-tabs > .tt.on > .tx {
+	max-width: none;
 	min-width: 0;
 	overflow: hidden;
 }
 .tabs-v #tabbar .tb-tabs > .tt.on .nm {
+	max-width: none;
 	font-size: 13.5px;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
-}
-@media (max-width: 1000px) {
-	.tabs-v #tabbar .tb-tabs { display: none; }
 }
